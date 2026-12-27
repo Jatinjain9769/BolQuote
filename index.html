@@ -13,8 +13,14 @@
   <textarea id="text" rows="3" placeholder="Or type: Sharma ji, two rooms paint, labour 8000, material 3500, advance 2000"></textarea>
   <div class="row"><button id="make" class="main">Make quote</button><label class="btn">Add photo<input id="photo" type="file" accept="image/*" hidden></label></div>
   <button id="sample" class="link">Try a sample</button>
-  <details><summary>Your business details</summary>
-    <input id="biz" placeholder="Business name"><input id="phone" placeholder="Phone number" inputmode="tel"><input id="upi" placeholder="UPI ID, like name@bank"></details>
+  <details id="profile"><summary>Your business details</summary>
+    <input id="name" placeholder="Your name (required)"><input id="biz" placeholder="Business name (required)">
+    <input id="phone" placeholder="10-digit mobile number (required)" inputmode="tel"><input id="address" placeholder="Area or address (optional)">
+    <input id="upi" placeholder="UPI ID, like name@bank (needed for invoices)"></details>
+  <details id="history"><summary>Recent quotes and invoices</summary><div id="docs"></div></details>
+  <details><summary>Backup and restore</summary>
+    <button id="saveProfile" class="btn">Download profile.json</button> <button id="saveDocs" class="btn">Download invoices.json</button>
+    <label class="btn">Restore from file<input id="restore" type="file" accept=".json" hidden></label></details>
 </section>
 <section id="review" class="screen" hidden>
   <h2>Check the details</h2>

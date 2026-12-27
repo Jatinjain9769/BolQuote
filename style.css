@@ -33,3 +33,4 @@ input.missing{border:2px solid var(--warn);background:#fff0e6}.warn{color:var(--
 @keyframes ring{from{box-shadow:0 0 0 0 #f59a23aa}to{box-shadow:0 0 0 28px #f59a2300}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{header,#result>:not(#paper),#status{display:none!important}body{background:#fff}#paper{box-shadow:none;transform:none;animation:none}}
+#docs button{display:block;width:100%;text-align:left;margin:6px 0}details .btn{display:block;width:100%;margin:6px 0}

@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BolQuote: speak your job, send a quote</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><button id="logo">BolQuote</button></header>
+<main>
+<section id="home" class="screen">
+  <h1>Speak the job. Send the quote.</h1>
+  <p>Say it in Hindi, English or both.</p>
+  <button id="mic" aria-label="Start or stop recording">🎙️</button>
+  <div id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p id="micLabel">Tap to speak</p>
+  <textarea id="text" rows="3" placeholder="Or type: Sharma ji, two rooms paint, labour 8000, material 3500, advance 2000"></textarea>
+  <div class="row"><button id="make" class="main">Make quote</button><label class="btn">Add photo<input id="photo" type="file" accept="image/*" hidden></label></div>
+  <button id="sample" class="link">Try a sample</button>
+  <details><summary>Your business details</summary>
+    <input id="biz" placeholder="Business name"><input id="phone" placeholder="Phone number" inputmode="tel"><input id="upi" placeholder="UPI ID, like name@bank"></details>
+</section>
+<section id="review" class="screen" hidden>
+  <h2>Check the details</h2>
+  <p id="hint" class="warn"></p>
+  <input id="customer" placeholder="Customer name"><input id="job" placeholder="Job description">
+  <div id="items"></div>
+  <button id="add" class="link">Add item</button>
+  <label>Advance received (₹)<input id="advance" type="number" min="0" inputmode="decimal"></label>
+  <p class="total">Total <b id="live"></b></p>
+  <button id="create" class="main">Create quote</button>
+</section>
+<section id="result" class="screen" hidden>
+  <article id="paper"></article>
+  <button id="share" class="main">Send on WhatsApp</button>
+  <div class="row"><button id="pdf" class="btn">Save as PDF</button><button id="convert" class="btn">Convert to invoice</button></div>
+  <button id="edit" class="link">Edit details</button>
+</section>
+</main>
+<p id="status" role="status" hidden></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="app.js"></script></body></html>

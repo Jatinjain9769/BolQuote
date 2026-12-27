@@ -1,31 +1,31 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1d1a52"><title>BolQuote: speak your job, send a quote</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap">
+<meta name="theme-color" content="#FCF9F4"><title>BolQuote: speak your job, send a quote</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Commissioner:wght@400;500;600&family=Reddit+Mono:wght@500&display=swap">
 <link rel="stylesheet" href="style.css"></head><body data-screen="home">
-<header><button id="logo">BolQuote</button><ol id="steps"><li>Speak</li><li>Check</li><li>Quote</li><li>Invoice</li></ol></header>
+<header><div class="bar"><button id="back" aria-label="Go back" hidden>←</button><button id="logo"><b>BolQuote</b><small>Voice to quote and UPI bill</small></button></div><ol id="steps"><li>Speak</li><li>Check</li><li>Quote</li><li>Invoice</li></ol></header>
 <main>
 <section id="home" class="screen">
-  <div class="hero"><h1>Speak the job.<br>Send the quote.</h1><p>Hindi, English or both.</p>
-    <button id="mic" aria-label="Start or stop recording"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button id="mine" class="card biz"></button>
+  <div class="card hero"><h1>Speak your job estimate</h1><p>Hindi, Hinglish or English. Prices are never guessed.</p><button id="mic" aria-label="Start or stop recording"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <div id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p id="micLabel">Tap to speak</p></div>
-  <div class="card"><textarea id="text" rows="3" placeholder="Or type: Sharma ji, two rooms paint, labour 8000, material 3500, advance 2000"></textarea>
-    <button id="make" class="main">Make quote</button>
-    <div class="row"><label class="btn">Add photo<input id="photo" type="file" accept="image/*" hidden></label><button id="sample" class="btn">Try a sample</button></div></div>
+  <div class="card"><textarea id="text" rows="2" placeholder="Or type: Sharma ji, two rooms paint, labour 8000, advance 2000"></textarea><button id="make" class="main">Make quote</button></div>
+  <div class="row"><label class="btn tile"><b>Photo note</b><small>Snap a handwritten list</small><input id="photo" type="file" accept="image/*" hidden></label><button id="sample" class="btn tile"><b>Try a sample</b><small>See a finished quote</small></button></div>
 </section>
 <section id="review" class="screen" hidden>
   <h2>Check the details</h2><p id="hint" class="warn"></p>
-  <div class="card"><input id="customer" placeholder="Customer name"><input id="job" placeholder="Job description"></div>
+  <div class="card"><input id="customer" placeholder="Customer name"><input id="cphone" placeholder="Customer WhatsApp number (optional)" inputmode="tel"><input id="job" placeholder="Job description"></div>
   <div id="items"></div><button id="add" class="btn">+ Add item</button>
-  <div class="card"><label>Advance received (₹)<input id="advance" type="number" min="0" inputmode="decimal"></label><p class="total">Total <b id="live"></b></p></div>
+  <div class="card"><label>Advance received (₹)<input id="advance" type="number" min="0" inputmode="decimal"></label><p class="line">Total <b id="live"></b></p><p class="line total">Balance <b id="due"></b></p></div>
   <button id="create" class="main">Create quote</button>
 </section>
 <section id="result" class="screen" hidden>
   <article id="paper"></article>
-  <button id="share" class="main">Send on WhatsApp</button>
-  <div class="row"><button id="pdf" class="btn">Save as PDF</button><button id="convert" class="btn">Convert to invoice</button></div>
-  <button id="edit" class="link">Edit details</button>
+  <div class="row"><button id="share" class="btn wa">WhatsApp</button><button id="pdf" class="btn">Save PDF</button></div>
+  <button id="convert" class="main">Convert to invoice</button>
+  <button id="paid" class="main"></button>
+  <div class="row"><button id="edit" class="btn">Edit</button><button id="remove" class="btn danger">Delete</button></div>
 </section>
-<section id="history" class="screen" hidden><h2>Your quotes and invoices</h2><div id="docs"></div></section>
+<section id="history" class="screen" hidden><h2>Your quotes and invoices</h2><input id="search" placeholder="Search by customer or number"><div id="docs"></div></section>
 <section id="profile" class="screen" hidden><h2>Your business</h2>
   <div class="card"><input id="name" placeholder="Your name (required)"><input id="biz" placeholder="Business name (required)">
     <input id="phone" placeholder="10-digit mobile number (required)" inputmode="tel"><input id="address" placeholder="Area or address (optional)">

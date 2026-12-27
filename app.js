@@ -38,7 +38,9 @@ function store() {
   save(); list();
 }
 function list() {
-  $('docs').innerHTML = db.docs.map((d, n) => `<button data-n="${n}">${esc(d.invoiceNo || d.quoteNo)}, ${esc(d.customer)}, ${money(d.total)}</button>`).join('') || '<p>Nothing saved yet.</p>';
+  const find = $('search').value.toLowerCase();
+  const rows = db.docs.filter(d => `${d.customer} ${d.quoteNo} ${d.invoiceNo || ''}`.toLowerCase().includes(find));
+  $('docs').innerHTML = rows.map(d => `<button data-id="${esc(d.quoteNo)}"><span><b>${esc(d.customer)}</b><small>${esc(d.invoiceNo || d.quoteNo)}, ${esc(d.date)}</small></span><span><b>${money(d.total)}</b><em class="chip ${d.paid ? 'ok' : ''}">${d.paid ? 'Paid' : d.invoiceNo ? 'Unpaid' : 'Quote'}</em></span></button>`).join('') || '<p>Nothing here yet. Your saved quotes will appear here.</p>';
 }
 let current = 'home', returnTo = 'home';
 const progress = id => {
@@ -50,18 +52,14 @@ function show(id) {
   const swap = () => {
     document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id);
     document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === (['history','profile'].includes(id) ? id : 'home')));
-    document.body.dataset.screen = id; progress(id); scrollTo(0, 0);
+    document.body.dataset.screen = id; $('back').hidden = !['review','result'].includes(id); greet(); progress(id); scrollTo(0, 0);
   };
   document.startViewTransition && !calm ? document.startViewTransition(swap) : swap();
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b && !busy && !rec) show(b.dataset.go); };
-function celebrate() {
-  if (calm) return;
-  for (let n = 0; n < 36; n++) {
-    const bit = document.body.appendChild(document.createElement('i'));
-    bit.className = 'spark'; bit.style.background = ['#ff9f1c','#5b4fd1','#1fae7a'][n % 3];
-    bit.animate([{ transform: 'none' }, { transform: `translate(${(Math.random() - .5) * 340}px, ${Math.random() * 420 - 180}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' }).onfinish = () => bit.remove();
-  }
+function greet() {
+  const p = db.profile;
+  $('mine').innerHTML = p.biz ? `<small>Your business</small><b>${esc(p.biz)}</b><span>${esc([p.phone, p.upi].filter(Boolean).join(', '))}</span>` : '<b>Set up your business</b><span>Name and number appear on every quote</span>';
 }
 let timer;
 function say(msg, stay) { clearTimeout(timer); $('status').textContent = msg; $('status').hidden = !msg; if (!stay) timer = setTimeout(() => $('status').hidden = true, 5000); }
@@ -85,16 +83,18 @@ function review(d) {
   q = { ...d, quoteNo: null, invoiceNo: null, date: null };
   $('customer').value = q.customer || ''; $('job').value = q.job || ''; $('advance').value = q.advance ?? '';
   $('hint').textContent = (q.missing || []).join(' ');
+  editing = null; $('cphone').value = ''; $('create').textContent = 'Create quote';
   rows(); show('review');
 }
 function rows() {
-  $('items').innerHTML = q.items.map((i, n) => `<div class="item" style="animation-delay:${n * 90}ms" data-n="${n}">
-    <input data-k="name" aria-label="Item" placeholder="Item" value="${esc(i.name)}">
-    <input data-k="qty" aria-label="Quantity" type="number" min="0" value="${esc(i.qty)}">
-    <input data-k="price" aria-label="Price" type="number" min="0" placeholder="Price?" class="${noPrice(i) ? 'missing' : ''}" value="${esc(i.price)}">
-    <button aria-label="Remove item">✕</button></div>`).join('');
-  count($('live'), total());
+  $('items').innerHTML = q.items.map((i, n) => `<div class="item" data-n="${n}">
+    <input data-k="name" aria-label="Item" placeholder="Item name" value="${esc(i.name)}">
+    <label>Qty<input data-k="qty" type="number" min="0" value="${esc(i.qty)}"></label>
+    <label>Rate (₹)<input data-k="price" type="number" min="0" placeholder="Price needed" class="${noPrice(i) ? 'missing' : ''}" value="${esc(i.price)}"></label>
+    <span class="amt">${money(i.qty * i.price)}</span><button class="link danger">Remove</button></div>`).join('');
+  totals();
 }
+function totals() { count($('live'), total()); $('due').textContent = money(total() - (+$('advance').value || 0)); }
 function count(el, to) {
   if (calm) return el.textContent = money(to);
   const start = performance.now();
@@ -106,13 +106,15 @@ $('items').oninput = e => {
   const i = q.items[e.target.closest('.item').dataset.n], k = e.target.dataset.k;
   i[k] = k === 'name' ? e.target.value : e.target.value === '' ? null : +e.target.value;
   if (k === 'price') e.target.classList.toggle('missing', noPrice(i));
-  count($('live'), total());
+  e.target.closest('.item').querySelector('.amt').textContent = money(i.qty * i.price); totals();
 };
-$('items').onclick = e => { if (e.target.tagName === 'BUTTON') { q.items.splice(e.target.parentNode.dataset.n, 1); rows(); } };
+$('advance').oninput = () => totals();
+$('items').onclick = e => { if (e.target.tagName === 'BUTTON') { q.items.splice(e.target.closest('.item').dataset.n, 1); rows(); } };
 $('add').onclick = () => { q.items.push({ name: '', qty: 1, price: null }); rows(); };
 
 $('create').onclick = () => {
-  Object.assign(q, { customer: $('customer').value.trim(), job: $('job').value.trim(), advance: +$('advance').value || 0 });
+  Object.assign(q, { customer: $('customer').value.trim(), job: $('job').value.trim(), advance: +$('advance').value || 0, cphone: $('cphone').value.trim() });
+  if (q.cphone && !phoneOk(q.cphone)) return say('Check the customer’s mobile number.');
   if (!q.sample && !ready()) return;
   if (!q.customer) return say('Add the customer name.');
   if (!q.items.length) return say('Add at least one item.');
@@ -121,23 +123,30 @@ $('create').onclick = () => {
   if (q.advance < 0 || balance() < 0) return say('Advance cannot be more than the total.');
   q.quoteNo ||= q.sample ? 'QT-SAMPLE' : pad('QT', ++db.lastQuote);
   q.date ||= new Date().toLocaleDateString('en-IN');
-  store(); paper(); show('result');
+  if (editing && editing.total !== total()) q.paid = false;
+  editing = null; store(); paper(); show('result');
 };
 function paper() {
-  const p = who(), inv = q.invoiceNo;
+  const p = who(), inv = q.invoiceNo, due = q.paid ? 0 : balance();
   let qr = '';
-  if (inv && balance() > 0) {
+  if (inv && due > 0) {
     if (upiOk(p.upi)) {
       const code = qrcode(0, 'M');
-      code.addData(`upi://pay?pa=${p.upi}&pn=${encodeURIComponent(p.biz)}&am=${balance().toFixed(2)}&cu=INR&tn=${inv}`); code.make();
-      qr = code.createSvgTag(4, 8) + `<p style="text-align:center">Pay to ${esc(p.upi)}</p>`;
+      code.addData(`upi://pay?pa=${p.upi}&pn=${encodeURIComponent(p.biz)}&am=${due.toFixed(2)}&cu=INR&tn=${inv}`); code.make();
+      qr = `<div class="pay">Scan and pay ${money(due)} by UPI${code.createSvgTag(4, 8)}<code>${esc(p.upi)}</code></div>`;
     } else qr = '<p class="warn">Add your UPI ID in Profile to show the payment QR.</p>';
   }
-  $('paper').innerHTML = `<h2>${esc(p.biz)}</h2><p>${esc([p.name, p.phone, p.address].filter(Boolean).join(', '))}</p>
-    <p><b>${inv ? 'Invoice ' + esc(inv) : 'Quote ' + esc(q.quoteNo)}</b>${q.sample ? ' (sample data)' : ''}<br>${esc(inv ? q.invoiceDate : q.date)}<br>For: ${esc(q.customer)}<br>${esc(q.job)}</p>
-    <table>${q.items.map(i => `<tr><td>${esc(i.name)}<br><small>${+i.qty} × ${money(i.price)}</small></td><td>${money(i.qty * i.price)}</td></tr>`).join('')}
-    <tr><td>Total</td><td>${money(total())}</td></tr><tr><td>Advance</td><td>${money(q.advance)}</td></tr><tr><td><b>Balance due</b></td><td><b>${money(balance())}</b></td></tr></table>${qr}`;
+  const line = (label, value) => `<p class="line">${label}<span>${value}</span></p>`;
+  $('paper').innerHTML = `<div class="top"><div><h2>${esc(p.biz)}</h2><small>${esc([p.name, p.phone, p.address].filter(Boolean).join(', '))}</small></div>
+      <div><em class="chip ${q.paid ? 'ok' : ''}">${q.paid ? 'Paid' : inv ? 'Invoice' : 'Estimate'}</em><small>${esc(inv ? q.invoiceDate : q.date)}</small></div></div>
+    <p class="for"><small>${esc(inv || q.quoteNo)}${q.sample ? ', sample data' : ''}</small><b>${esc(q.customer)}</b><small>${esc([q.cphone, q.job].filter(Boolean).join(', '))}</small></p>
+    ${q.items.map(i => line(`<span>${esc(i.name)}<small>${+i.qty} × ${money(i.price)}</small></span>`, money(i.qty * i.price))).join('')}
+    <hr>${line('Total', money(total()))}${line('Advance', money(q.advance))}
+    <p class="line total">${q.paid ? 'Paid in full' : 'Balance due'}<b>${money(due)}</b></p>${qr}`;
   $('convert').hidden = !!inv;
+  $('paid').hidden = !inv || !(balance() > 0);
+  $('paid').textContent = q.paid ? 'Mark as unpaid' : 'Mark as paid';
+  $('remove').hidden = !!q.sample;
   progress(current);
 }
 $('convert').onclick = () => {
@@ -145,20 +154,37 @@ $('convert').onclick = () => {
   if (!q.sample && balance() > 0 && !upiOk(db.profile.upi)) { returnTo = 'result'; show('profile'); return say('Add your UPI ID, then save and continue.'); }
   q.invoiceNo = q.sample ? 'INV-SAMPLE' : pad('INV', ++db.lastInvoice);
   q.invoiceDate = new Date().toLocaleDateString('en-IN');
-  store(); paper(); say('✅ Invoice ready'); celebrate();
+  store(); paper(); say('✅ Invoice ready');
 };
-$('edit').onclick = () => { $('customer').value = q.customer; $('job').value = q.job; $('advance').value = q.advance; $('hint').textContent = ''; rows(); show('review'); };
+let editing = null;
+$('edit').onclick = () => {
+  editing = { before: structuredClone(q), total: total() };
+  for (const k of ['customer','cphone','job','advance']) $(k).value = q[k] ?? '';
+  $('hint').textContent = ''; $('create').textContent = 'Save changes'; rows(); show('review');
+};
+$('back').onclick = () => {
+  if (current === 'review' && editing) { q = editing.before; editing = null; paper(); return show('result'); }
+  show('home');
+};
+$('paid').onclick = () => { q.paid = !q.paid; store(); paper(); };
+$('remove').onclick = () => {
+  if (!confirm(`Delete ${q.invoiceNo || q.quoteNo}? This cannot be undone.`)) return;
+  db.docs = db.docs.filter(d => d.quoteNo !== q.quoteNo); save(); list(); show('history'); say('Deleted');
+};
+$('mine').onclick = () => show('profile');
+$('search').oninput = () => list();
 $('logo').onclick = () => show('home');
 $('pdf').onclick = () => print();
 $('share').onclick = () => {
   const p = who();
   const lines = [`*${p.biz}*`, q.invoiceNo ? 'Invoice ' + q.invoiceNo : 'Quote ' + q.quoteNo, 'For: ' + q.customer, q.job,
-    ...q.items.map(i => `• ${i.name}: ${money(i.qty * i.price)}`), 'Total: ' + money(total()), 'Advance: ' + money(q.advance), '*Balance due: ' + money(balance()) + '*',
-    q.invoiceNo && balance() > 0 && p.upi && 'UPI ID: ' + p.upi, p.phone];
-  open('https://wa.me/?text=' + encodeURIComponent(lines.filter(Boolean).join('\n')), '_blank');
+    ...q.items.map(i => `• ${i.name}: ${money(i.qty * i.price)}`), 'Total: ' + money(total()), 'Advance: ' + money(q.advance), '*Balance due: ' + money(q.paid ? 0 : balance()) + '*',
+    !q.paid && q.invoiceNo && balance() > 0 && p.upi && 'UPI ID: ' + p.upi, p.phone];
+  const to = q.cphone ? '91' + q.cphone.replace(/\D/g, '').slice(-10) : '';
+  open(`https://wa.me/${to}?text=`  + encodeURIComponent(lines.filter(Boolean).join('\n')), '_blank');
 };
 $('docs').onclick = e => {
-  const d = db.docs[e.target.dataset.n];
+  const d = db.docs.find(x => x.quoteNo === e.target.closest('button')?.dataset.id);
   if (!d) return;
   q = structuredClone(d); paper(); show('result');
 };
@@ -178,7 +204,7 @@ $('restore').onchange = async e => {
       const docs = d.docs.map(x => {
         if (!/^QT-\d+$/.test(x.quoteNo) || !Array.isArray(x.items)) throw 0;
         return { quoteNo: x.quoteNo, invoiceNo: /^INV-\d+$/.test(x.invoiceNo) ? x.invoiceNo : null, date: str(x.date), invoiceDate: str(x.invoiceDate),
-          customer: str(x.customer), job: str(x.job), advance: +x.advance || 0, total: +x.total || 0, balance: +x.balance || 0,
+          customer: str(x.customer), job: str(x.job), advance: +x.advance || 0, total: +x.total || 0, balance: +x.balance || 0, paid: !!x.paid, cphone: str(x.cphone),
           items: x.items.map(i => ({ name: str(i.name), qty: +i.qty || 0, price: +i.price || 0 })) };
       });
       if (db.docs.length && !confirm('Replace the saved quotes on this device?')) return;
@@ -194,9 +220,6 @@ $('restore').onchange = async e => {
 list();
 $('done').onclick = () => { const err = profileError(); if (err) return say(err); const to = returnTo; returnTo = 'home'; say('Saved'); show(to); };
 show('home');
-const paperEl = $('paper');
-paperEl.onpointermove = e => { if (calm) return; const r = paperEl.getBoundingClientRect(); paperEl.style.setProperty('--y', ((e.clientX - r.left) / r.width - .5) * 6 + 'deg'); paperEl.style.setProperty('--x', (.5 - (e.clientY - r.top) / r.height) * 6 + 'deg'); };
-paperEl.onpointerleave = () => paperEl.removeAttribute('style');
 
 $('make').onclick = () => { if (!ready()) return; const text = $('text').value.trim(); text ? ask({ text }) : say('Type the job first, or tap the mic.'); };
 $('sample').onclick = () => review({ sample: true, customer: 'Sharma ji', job: 'Painting two rooms', advance: 2000, missing: ['What is the price of the primer?'],

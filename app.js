@@ -24,7 +24,7 @@ function profileError() {
 }
 function ready() {
   const err = profileError();
-  if (err) { $('profile').open = true; say(err); $('profile').scrollIntoView(); }
+  if (err) { if (current !== 'profile') returnTo = current; show('profile'); say(err); }
   return !err;
 }
 const DEMO = { biz: 'Demo Painting Works', phone: '9999999999', upi: '', address: '' };
@@ -40,7 +40,29 @@ function store() {
 function list() {
   $('docs').innerHTML = db.docs.map((d, n) => `<button data-n="${n}">${esc(d.invoiceNo || d.quoteNo)}, ${esc(d.customer)}, ${money(d.total)}</button>`).join('') || '<p>Nothing saved yet.</p>';
 }
-const show = id => { document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id); scrollTo(0, 0); };
+let current = 'home', returnTo = 'home';
+const progress = id => {
+  const at = { home: 0, review: 1, result: q?.invoiceNo ? 3 : 2 }[id];
+  document.querySelectorAll('#steps li').forEach((li, n) => li.classList.toggle('on', n <= at));
+};
+function show(id) {
+  current = id;
+  const swap = () => {
+    document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id);
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === (['history','profile'].includes(id) ? id : 'home')));
+    document.body.dataset.screen = id; progress(id); scrollTo(0, 0);
+  };
+  document.startViewTransition && !calm ? document.startViewTransition(swap) : swap();
+}
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b && !busy && !rec) show(b.dataset.go); };
+function celebrate() {
+  if (calm) return;
+  for (let n = 0; n < 36; n++) {
+    const bit = document.body.appendChild(document.createElement('i'));
+    bit.className = 'spark'; bit.style.background = ['#ff9f1c','#5b4fd1','#1fae7a'][n % 3];
+    bit.animate([{ transform: 'none' }, { transform: `translate(${(Math.random() - .5) * 340}px, ${Math.random() * 420 - 180}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' }).onfinish = () => bit.remove();
+  }
+}
 let timer;
 function say(msg, stay) { clearTimeout(timer); $('status').textContent = msg; $('status').hidden = !msg; if (!stay) timer = setTimeout(() => $('status').hidden = true, 5000); }
 const total = () => q.items.reduce((s, i) => s + Math.round((+i.qty || 0) * (+i.price || 0) * 100) / 100, 0);
@@ -49,14 +71,14 @@ const noPrice = i => i.price === null || i.price === '';
 
 async function ask(payload) {
   if (busy) return;
-  busy = true; $('make').disabled = true; say('Reading your job…', true);
+  busy = true; document.body.classList.add('busy'); $('make').disabled = true; say('Reading your job…', true);
   try {
     const r = await fetch('/api/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error);
     say(''); review(d);
   } catch (e) { say(e.message || 'No connection. Try again.'); }
-  busy = false; $('make').disabled = false;
+  busy = false; document.body.classList.remove('busy'); $('make').disabled = false;
 }
 
 function review(d) {
@@ -91,7 +113,7 @@ $('add').onclick = () => { q.items.push({ name: '', qty: 1, price: null }); rows
 
 $('create').onclick = () => {
   Object.assign(q, { customer: $('customer').value.trim(), job: $('job').value.trim(), advance: +$('advance').value || 0 });
-  if (!q.sample && !ready()) return show('home');
+  if (!q.sample && !ready()) return;
   if (!q.customer) return say('Add the customer name.');
   if (!q.items.length) return say('Add at least one item.');
   if (q.items.some(i => !String(i.name).trim() || !(i.qty > 0) || noPrice(i) || i.price < 0)) return say('Fill every item name, quantity and price.');
@@ -109,20 +131,21 @@ function paper() {
       const code = qrcode(0, 'M');
       code.addData(`upi://pay?pa=${p.upi}&pn=${encodeURIComponent(p.biz)}&am=${balance().toFixed(2)}&cu=INR&tn=${inv}`); code.make();
       qr = code.createSvgTag(4, 8) + `<p style="text-align:center">Pay to ${esc(p.upi)}</p>`;
-    } else qr = '<p class="warn">Add your UPI ID on the home screen to show the payment QR.</p>';
+    } else qr = '<p class="warn">Add your UPI ID in Profile to show the payment QR.</p>';
   }
   $('paper').innerHTML = `<h2>${esc(p.biz)}</h2><p>${esc([p.name, p.phone, p.address].filter(Boolean).join(', '))}</p>
     <p><b>${inv ? 'Invoice ' + esc(inv) : 'Quote ' + esc(q.quoteNo)}</b>${q.sample ? ' (sample data)' : ''}<br>${esc(inv ? q.invoiceDate : q.date)}<br>For: ${esc(q.customer)}<br>${esc(q.job)}</p>
     <table>${q.items.map(i => `<tr><td>${esc(i.name)}<br><small>${+i.qty} × ${money(i.price)}</small></td><td>${money(i.qty * i.price)}</td></tr>`).join('')}
     <tr><td>Total</td><td>${money(total())}</td></tr><tr><td>Advance</td><td>${money(q.advance)}</td></tr><tr><td><b>Balance due</b></td><td><b>${money(balance())}</b></td></tr></table>${qr}`;
   $('convert').hidden = !!inv;
+  progress(current);
 }
 $('convert').onclick = () => {
-  if (!q.sample && !ready()) return show('home');
-  if (!q.sample && balance() > 0 && !upiOk(db.profile.upi)) { show('home'); $('profile').open = true; return say('Add your UPI ID, then reopen this quote from Recent.'); }
+  if (!q.sample && !ready()) return;
+  if (!q.sample && balance() > 0 && !upiOk(db.profile.upi)) { returnTo = 'result'; show('profile'); return say('Add your UPI ID, then save and continue.'); }
   q.invoiceNo = q.sample ? 'INV-SAMPLE' : pad('INV', ++db.lastInvoice);
   q.invoiceDate = new Date().toLocaleDateString('en-IN');
-  store(); paper(); say('✅ Invoice ready');
+  store(); paper(); say('✅ Invoice ready'); celebrate();
 };
 $('edit').onclick = () => { $('customer').value = q.customer; $('job').value = q.job; $('advance').value = q.advance; $('hint').textContent = ''; rows(); show('review'); };
 $('logo').onclick = () => show('home');
@@ -169,6 +192,8 @@ $('restore').onchange = async e => {
   } catch { say('That is not a BolQuote backup file.'); }
 };
 list();
+$('done').onclick = () => { const err = profileError(); if (err) return say(err); const to = returnTo; returnTo = 'home'; say('Saved'); show(to); };
+show('home');
 const paperEl = $('paper');
 paperEl.onpointermove = e => { if (calm) return; const r = paperEl.getBoundingClientRect(); paperEl.style.setProperty('--y', ((e.clientX - r.left) / r.width - .5) * 6 + 'deg'); paperEl.style.setProperty('--x', (.5 - (e.clientY - r.top) / r.height) * 6 + 'deg'); };
 paperEl.onpointerleave = () => paperEl.removeAttribute('style');

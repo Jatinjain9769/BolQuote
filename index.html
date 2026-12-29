@@ -23,18 +23,26 @@
   <div class="row"><button id="share" class="btn wa">WhatsApp</button><button id="pdf" class="btn">Save PDF</button></div>
   <button id="convert" class="main">Convert to invoice</button>
   <button id="paid" class="main"></button>
+  <div id="costs" class="card"><h3>Expenses on this job</h3><div id="costList"></div>
+    <input id="costNote" placeholder="What was it? Paint, helper, travel" maxlength="60"><input id="costAmount" type="number" min="1" inputmode="decimal" placeholder="Amount (₹)"><button id="addCost" class="btn">Add expense</button></div>
   <div class="row"><button id="edit" class="btn">Edit</button><button id="remove" class="btn danger">Delete</button></div>
 </section>
 <section id="history" class="screen" hidden><h2>Your quotes and invoices</h2><input id="search" placeholder="Search by customer or number"><div id="docs"></div></section>
-<section id="profile" class="screen" hidden><h2>Your business</h2>
+<section id="dashboard" class="screen" hidden><h2>Your money</h2>
+  <div class="row"><select id="year" aria-label="Year"></select><select id="month" aria-label="Month"></select></div>
+  <div id="report"></div>
+</section>
+<section id="profile" class="screen" class="screen" hidden><h2>Your business</h2>
   <div class="card"><input id="name" placeholder="Your name (required)"><input id="biz" placeholder="Business name (required)">
     <input id="phone" placeholder="10-digit mobile number (required)" inputmode="tel"><input id="address" placeholder="Area or address (optional)">
     <input id="upi" placeholder="UPI ID, like name@bank (for invoices)"><button id="done" class="main">Save and continue</button></div>
   <div class="card"><h3>Backup</h3><button id="saveProfile" class="btn">Download profile.json</button><button id="saveDocs" class="btn">Download invoices.json</button>
     <label class="btn">Restore from file<input id="restore" type="file" accept=".json" hidden></label></div>
+  <div class="card"><h3>Start over</h3><p>Deletes your profile, quotes, invoices and expenses from this device.</p><button id="reset" class="btn danger">Reset all data</button></div>
+
 </section>
 </main>
-<nav><button data-go="home"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New</button><button data-go="history"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>History</button><button data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/></svg>Profile</button></nav>
+<nav><button data-go="home"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New</button><button data-go="history"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>History</button><button data-go="dashboard"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg>Money</button><button data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/></svg>Profile</button></nav>
 <p id="status" role="status" hidden></p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="app.js"></script></body></html>

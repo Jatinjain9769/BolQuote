@@ -51,8 +51,8 @@ function show(id) {
   current = id;
   const swap = () => {
     document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id);
-    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === (['history','profile'].includes(id) ? id : 'home')));
-    document.body.dataset.screen = id; $('back').hidden = !['review','result'].includes(id); greet(); progress(id); scrollTo(0, 0);
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === (['history','dashboard','profile'].includes(id) ? id : 'home')));
+    document.body.dataset.screen = id; $('back').hidden = !['review','result'].includes(id); greet(); progress(id); scrollTo(0, 0); if (id === 'dashboard') dash();
   };
   document.startViewTransition && !calm ? document.startViewTransition(swap) : swap();
 }
@@ -147,6 +147,7 @@ function paper() {
   $('paid').hidden = !inv || !(balance() > 0);
   $('paid').textContent = q.paid ? 'Mark as unpaid' : 'Mark as paid';
   $('remove').hidden = !!q.sample;
+  costs();
   progress(current);
 }
 $('convert').onclick = () => {
@@ -204,7 +205,7 @@ $('restore').onchange = async e => {
       const docs = d.docs.map(x => {
         if (!/^QT-\d+$/.test(x.quoteNo) || !Array.isArray(x.items)) throw 0;
         return { quoteNo: x.quoteNo, invoiceNo: /^INV-\d+$/.test(x.invoiceNo) ? x.invoiceNo : null, date: str(x.date), invoiceDate: str(x.invoiceDate),
-          customer: str(x.customer), job: str(x.job), advance: +x.advance || 0, total: +x.total || 0, balance: +x.balance || 0, paid: !!x.paid, cphone: str(x.cphone),
+          customer: str(x.customer), job: str(x.job), advance: +x.advance || 0, total: +x.total || 0, balance: +x.balance || 0, paid: !!x.paid, cphone: str(x.cphone), expenses: (Array.isArray(x.expenses) ? x.expenses : []).map(c => ({ note: str(c.note), amount: +c.amount || 0 })),
           items: x.items.map(i => ({ name: str(i.name), qty: +i.qty || 0, price: +i.price || 0 })) };
       });
       if (db.docs.length && !confirm('Replace the saved quotes on this device?')) return;
@@ -274,3 +275,56 @@ async function wav(buffer) {
   data.forEach((s, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
   return new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result.split(',')[1]); r.readAsDataURL(new Blob([v])); });
 }
+
+// Expenses on a job
+const spent = d => (d.expenses || []).reduce((sum, c) => sum + c.amount, 0);
+function costs() {
+  $('costs').hidden = !q.invoiceNo || !!q.sample;
+  $('costList').innerHTML = (q.expenses || []).map((c, n) => `<p class="line">${esc(c.note)}<span>${money(c.amount)} <button class="link danger" data-n="${n}" aria-label="Delete expense">✕</button></span></p>`).join('')
+    + (spent(q) ? `<p class="line"><b>Left after expenses</b><span>${money(total() - spent(q))}</span></p>` : '');
+}
+$('addCost').onclick = () => {
+  const note = $('costNote').value.trim(), amount = +$('costAmount').value;
+  if (!note || !(amount > 0)) return say('Enter what it was and an amount above zero.');
+  (q.expenses ||= []).push({ note, amount }); $('costNote').value = $('costAmount').value = ''; store(); costs();
+};
+$('costList').onclick = e => { const n = e.target.dataset.n; if (n !== undefined && confirm('Delete this expense?')) { q.expenses.splice(n, 1); store(); costs(); } };
+
+// Money dashboard: invoices only, filtered by invoice date (d/m/yyyy)
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const part = (d, i) => +String(d.invoiceDate).split('/')[i];
+const received = d => d.paid ? d.total : d.advance;
+function dash() {
+  const invoices = db.docs.filter(d => d.invoiceNo);
+  const year = $('year').value, month = $('month').value;
+  const years = [...new Set(invoices.map(d => part(d, 2)))].sort((a, b) => b - a);
+  $('year').innerHTML = '<option value="">All years</option>' + years.map(y => `<option>${y}</option>`).join('');
+  $('month').innerHTML = '<option value="">All months</option>' + MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+  $('year').value = years.includes(+year) ? year : ''; $('month').value = month;
+  const set = invoices.filter(d => (!$('year').value || part(d, 2) === +$('year').value) && (!month || part(d, 1) === +month));
+  if (!set.length) return $('report').innerHTML = '<p class="card">No invoices for this period. Convert a quote to an invoice to see your money here.</p>';
+  const sum = f => set.reduce((t, d) => t + f(d), 0);
+  const billed = sum(d => d.total), got = sum(received), cost = sum(spent), due = billed - got, profit = got - cost;
+  const slices = [['Kept', Math.max(0, profit), '#15803d'], ['Expenses', cost, '#15157d'], ['Pending', due, '#fe932c']];
+  const all = slices.reduce((t, x) => t + x[1], 0) || 1;
+  let at = 0;
+  const pie = slices.map(([, v, c]) => `${c} ${at}% ${at += v / all * 100}%`).join(',');
+  const waiting = set.filter(d => d.total - received(d) > 0);
+  $('report').innerHTML = `<div class="card"><div class="pie" role="img" aria-label="Kept, expenses and pending" style="background:conic-gradient(${pie})"><div><small>Billed</small><b>${money(billed)}</b></div></div>
+      ${slices.map(([name, v, c]) => `<p class="line"><span><i style="background:${c}"></i>${name}</span><span>${money(v)}</span></p>`).join('')}<hr>
+      <p class="line">Received<span>${money(got)}</span></p><p class="line">Received minus expenses<span>${money(profit)}</span></p></div>
+    <h3>Waiting for payment</h3>${waiting.map(d => `<div class="card"><p class="line"><span><b>${esc(d.customer)}</b><small>${esc(d.invoiceNo)}, ${esc(d.invoiceDate)}</small></span><span>${money(d.total - received(d))}</span></p><button class="btn wa" data-id="${esc(d.quoteNo)}">Send reminder</button></div>`).join('') || '<p>Nothing pending.</p>'}`;
+}
+$('year').onchange = $('month').onchange = dash;
+$('report').onclick = e => {
+  const d = db.docs.find(x => x.quoteNo === e.target.dataset.id), p = db.profile;
+  if (!d) return;
+  const msg = [`Namaste ${d.customer},`, `${money(d.total - received(d))} is pending on invoice ${d.invoiceNo}.`, upiOk(p.upi) && 'UPI ID: ' + p.upi, `Thank you, ${p.biz || ''}`].filter(Boolean).join('\n');
+  const to = d.cphone ? '91' + d.cphone.replace(/\D/g, '').slice(-10) : '';
+  open(`https://wa.me/${to}?text=` + encodeURIComponent(msg), '_blank');
+};
+$('reset').onclick = () => {
+  if (!confirm('Delete your profile, quotes, invoices and expenses from this device? Download a backup first. This cannot be undone.')) return;
+  try { ['bolquote', ...FIELDS].forEach(k => localStorage.removeItem(k)); } catch { return say('This browser could not reset your data.'); }
+  location.reload();
+};

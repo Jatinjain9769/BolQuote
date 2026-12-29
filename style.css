@@ -47,3 +47,8 @@ nav button{flex:1;max-width:150px;display:grid;justify-items:center;border:0;bac
 @media(prefers-reduced-motion:reduce){*,::view-transition-new(page){animation:none!important;transition:none!important}}
 @media print{header,nav,#result>:not(#paper),#status{display:none!important}body{background:#fff}main{padding:0}#paper{box-shadow:none;animation:none}}
 nav{view-transition-name:nav}
+.card .btn{display:block;width:100%;margin:10px 0}
+select{width:100%;font:inherit;padding:12px;border:1px solid var(--edge);border-radius:14px;background:#fff}
+body[data-screen=dashboard] #steps{display:none}
+.pie{width:190px;height:190px;border-radius:50%;margin:6px auto 16px;display:grid;place-items:center}.pie>div{width:128px;height:128px;border-radius:50%;background:#fff;display:grid;place-content:center;text-align:center}.pie b{font-size:1.3rem}
+i[style]{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
